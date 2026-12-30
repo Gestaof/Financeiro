@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gestão Financeira</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <section id="login" class="login-wrap">
+    <form id="loginForm" class="login-card">
+      <div class="brand-mark">GF</div><h1>Gestão Financeira</h1>
+      <p>Entre para acessar seu painel financeiro.</p>
+      <label>E-mail<input id="email" type="email" required autocomplete="username"></label>
+      <label>Senha<input id="password" type="password" required autocomplete="current-password"></label>
+      <button class="primary" type="submit">Entrar</button>
+      <p id="loginMessage" class="message"></p>
+    </form>
+  </section>
+  <div id="app" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">GF</span><div><b>Gestão Financeira</b><small>Painel pessoal</small></div></div>
+      <nav>
+        <button data-view="dashboard" class="nav active">▦ <span>Dashboard</span></button>
+        <button data-view="receitas" class="nav">↗ <span>Receitas</span></button>
+        <button data-view="despesas" class="nav">↘ <span>Despesas</span></button>
+        <button data-view="dividas" class="nav">▤ <span>Dívidas</span></button>
+        <button data-view="bancos" class="nav">▣ <span>Contas bancárias</span></button>
+        <button data-view="cartoes" class="nav">▭ <span>Cartões</span></button>
+        <button data-view="relatorios" class="nav">▥ <span>Relatórios</span></button>
+      </nav>
+      <button id="logout" class="logout">↪ Sair</button>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div><small id="today"></small><h2 id="pageTitle">Visão geral</h2></div><span class="user-pill">Minha conta</span></header>
+      <section id="dashboard" class="view">
+        <div class="cards">
+          <article class="metric"><span>Receitas no mês</span><strong id="kpiIncome">R$ 0,00</strong><small>Recebimentos registrados</small></article>
+          <article class="metric"><span>Despesas no mês</span><strong id="kpiExpense">R$ 0,00</strong><small>Pagamentos registrados</small></article>
+          <article class="metric"><span>Resultado do mês</span><strong id="kpiResult">R$ 0,00</strong><small>Receitas menos despesas</small></article>
+          <article class="metric"><span>Saldo bancário</span><strong id="kpiBank">R$ 0,00</strong><small>Contas cadastradas</small></article>
+          <article class="metric"><span>Saldo das dívidas</span><strong id="kpiDebt">R$ 0,00</strong><small>Saldo devedor atualizado</small></article>
+          <article class="metric"><span>Limite disponível</span><strong id="kpiLimit">R$ 0,00</strong><small>Somatório dos cartões</small></article>
+        </div>
+        <div class="charts"><article class="panel"><h3>Receitas x despesas — últimos 6 meses</h3><canvas id="cashChart"></canvas></article><article class="panel"><h3>Despesas por categoria — mês atual</h3><canvas id="categoryChart"></canvas></article></div>
+        <article class="panel"><div class="panel-head"><h3>Últimos lançamentos</h3><button class="secondary" data-go="relatorios">Ver relatórios</button></div><div class="table-wrap"><table><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Categoria</th><th>Valor</th></tr></thead><tbody id="recentRows"></tbody></table></div></article>
+      </section>
+      <section id="receitas" class="view hidden"><div class="panel"><h3>Nova receita</h3><form id="incomeForm" class="form-grid"><label>Descrição<input name="description" required></label><label>Categoria<input name="category" placeholder="Ex.: Salário, serviço"></label><label>Valor (R$)<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Data<input name="entry_date" type="date" required></label><label>Conta bancária<select name="bank_account_id" class="bank-options"><option value="">Não especificada</option></select></label><label>Status<select name="status"><option value="recebida">Recebida</option><option value="prevista">Prevista</option></select></label><button class="primary">Salvar receita</button></form></div><div class="panel"><h3>Histórico de receitas</h3><div class="table-wrap"><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Status</th><th>Valor</th><th></th></tr></thead><tbody id="incomeRows"></tbody></table></div></div></section>
+      <section id="despesas" class="view hidden"><div class="panel"><h3>Nova despesa</h3><form id="expenseForm" class="form-grid"><label>Descrição<input name="description" required></label><label>Categoria<input name="category" placeholder="Ex.: Moradia, alimentação"></label><label>Valor (R$)<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Data de vencimento/lançamento<input name="entry_date" type="date" required></label><label>Conta bancária<select name="bank_account_id" class="bank-options"><option value="">Não especificada</option></select></label><label>Status<select name="status"><option value="paga">Paga</option><option value="pendente">Pendente</option></select></label><button class="primary">Salvar despesa</button></form></div><div class="panel"><h3>Histórico de despesas</h3><div class="table-wrap"><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th>Status</th><th>Valor</th><th></th></tr></thead><tbody id="expenseRows"></tbody></table></div></div></section>
+      <section id="dividas" class="view hidden"><div class="panel"><h3>Cadastrar dívida</h3><form id="debtForm" class="form-grid"><label>Nome/credor<input name="name" required></label><label>Valor original (R$)<input name="original_amount" type="number" min="0.01" step="0.01" required></label><label>Saldo devedor atual (R$)<input name="current_balance" type="number" min="0" step="0.01" required></label><label>Taxa de juros mensal (%)<input name="interest_rate" type="number" min="0" step="0.01" value="0"></label><label>Vencimento<input name="due_date" type="date"></label><label>Observações<input name="notes"></label><button class="primary">Salvar dívida</button></form></div><div class="panel"><h3>Dívidas cadastradas</h3><div class="table-wrap"><table><thead><tr><th>Dívida</th><th>Valor original</th><th>Saldo atual</th><th>Amortizado*</th><th></th></tr></thead><tbody id="debtRows"></tbody></table></div><small>*Amortizado = valor original menos saldo atual informado; juros/descontos podem alterar essa aproximação.</small></div><div class="panel"><h3>Registrar amortização/pagamento</h3><form id="paymentForm" class="form-grid"><label>Dívida<select name="debt_id" id="debtSelect" required></select></label><label>Data<input name="payment_date" type="date" required></label><label>Valor total pago (R$)<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Amortização do principal (R$)<input name="principal_amount" type="number" min="0" step="0.01" required></label><label>Juros/taxas (R$)<input name="interest_amount" type="number" min="0" step="0.01" value="0"></label><label>Observação<input name="notes"></label><button class="primary">Registrar pagamento</button></form></div><div class="panel"><h3>Histórico de amortizações</h3><div class="table-wrap"><table><thead><tr><th>Data</th><th>Dívida</th><th>Pago</th><th>Principal</th><th>Juros/taxas</th></tr></thead><tbody id="paymentRows"></tbody></table></div></div></section>
+      <section id="bancos" class="view hidden"><div class="panel"><h3>Cadastrar conta bancária</h3><form id="bankForm" class="form-grid"><label>Banco<input name="bank_name" required></label><label>Nome da conta<input name="account_name" placeholder="Ex.: Conta corrente"></label><label>Saldo inicial (R$)<input name="initial_balance" type="number" step="0.01" value="0" required></label><button class="primary">Salvar conta</button></form></div><div class="panel"><h3>Contas bancárias</h3><div class="table-wrap"><table><thead><tr><th>Banco</th><th>Conta</th><th>Saldo inicial</th><th>Saldo calculado</th><th></th></tr></thead><tbody id="bankRows"></tbody></table></div></div><div class="panel"><h3>Transferência entre contas</h3><form id="transferForm" class="form-grid"><label>Conta de origem<select name="from_account_id" class="bank-options" required></select></label><label>Conta de destino<select name="to_account_id" class="bank-options" required></select></label><label>Valor (R$)<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Data<input name="transfer_date" type="date" required></label><button class="primary">Registrar transferência</button></form></div></section>
+      <section id="cartoes" class="view hidden"><div class="panel"><h3>Cadastrar cartão</h3><form id="cardForm" class="form-grid"><label>Apelido do cartão<input name="name" placeholder="Ex.: Cartão principal" required></label><label>Emissor/banco<input name="issuer"></label><label>Limite total (R$)<input name="limit_amount" type="number" min="0" step="0.01" required></label><label>Dia de fechamento<input name="closing_day" type="number" min="1" max="31"></label><label>Dia de vencimento<input name="due_day" type="number" min="1" max="31"></label><button class="primary">Salvar cartão</button></form></div><div class="panel"><h3>Cartões e limites</h3><div class="table-wrap"><table><thead><tr><th>Cartão</th><th>Limite</th><th>Gasto lançado*</th><th>Disponível estimado</th><th></th></tr></thead><tbody id="cardRows"></tbody></table></div><small>*Compras cadastradas no cartão. O saldo disponível é uma estimativa e depende do registro correto das compras e pagamentos.</small></div><div class="panel"><h3>Lançar compra no cartão</h3><form id="purchaseForm" class="form-grid"><label>Cartão<select name="card_id" id="cardSelect" required></select></label><label>Descrição<input name="description" required></label><label>Categoria<input name="category"></label><label>Valor total (R$)<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Parcelas<input name="installments" type="number" min="1" max="60" value="1" required></label><label>Data da compra<input name="purchase_date" type="date" required></label><button class="primary">Registrar compra</button></form></div><div class="panel"><h3>Compras recentes</h3><div class="table-wrap"><table><thead><tr><th>Data</th><th>Cartão</th><th>Descrição</th><th>Parcelas</th><th>Valor</th></tr></thead><tbody id="purchaseRows"></tbody></table></div></div></section>
+      <section id="relatorios" class="view hidden"><div class="panel"><div class="panel-head"><h3>Relatório por período</h3><button id="exportCsv" class="secondary">Exportar lançamentos CSV</button></div><form id="reportForm" class="form-grid"><label>De<input type="date" name="from" required></label><label>Até<input type="date" name="to" required></label><button class="primary">Atualizar relatório</button></form><div class="cards report-cards"><article class="metric"><span>Receitas</span><strong id="reportIncome">R$ 0,00</strong></article><article class="metric"><span>Despesas</span><strong id="reportExpense">R$ 0,00</strong></article><article class="metric"><span>Resultado</span><strong id="reportResult">R$ 0,00</strong></article><article class="metric"><span>Amortizações de principal</span><strong id="reportPrincipal">R$ 0,00</strong></article></div><div class="table-wrap"><table><thead><tr><th>Data</th><th>Tipo</th><th>Descrição</th><th>Categoria</th><th>Valor</th></tr></thead><tbody id="reportRows"></tbody></table></div></div></section>
+    </main>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script><script src="js/app.js"></script>
+</body></html>
